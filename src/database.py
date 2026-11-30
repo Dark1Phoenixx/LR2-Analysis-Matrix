@@ -40,7 +40,9 @@ class MatrixStore:
         key = {"rows": rows, "columns": columns}
         try:
             document = self.database.dimensions.find_one_and_update(
-                key, {"$setOnInsert": key}, upsert=True,
+                key,
+                {"$setOnInsert": key},
+                upsert=True,
                 return_document=ReturnDocument.AFTER,
             )
         except DuplicateKeyError:
@@ -64,9 +66,7 @@ class MatrixStore:
         query = {}
         if filters.get("label"):
             query["label_ids"] = filters["label"]
-        dimension_filter = {
-            key: filters[key] for key in ("rows", "columns") if filters.get(key)
-        }
+        dimension_filter = {key: filters[key] for key in ("rows", "columns") if filters.get(key)}
         if dimension_filter:
             query["dimension_id"] = {
                 "$in": list(self.database.dimensions.distinct("_id", dimension_filter)),
@@ -82,8 +82,8 @@ class MatrixStore:
         documents = list(cursor)
         ids = {document["dimension_id"] for document in documents}
         dimensions = {
-            document["_id"]: document for document in
-            self.database.dimensions.find({"_id": {"$in": list(ids)}})
+            document["_id"]: document
+            for document in self.database.dimensions.find({"_id": {"$in": list(ids)}})
         }
         return [self.pack(doc, dimensions[doc["dimension_id"]]) for doc in documents]
 
@@ -110,7 +110,8 @@ class MatrixStore:
             if not ObjectId.is_valid(identifier):
                 return None
             result = self.database.runs.find_one_and_update(
-                {"_id": ObjectId(identifier)}, {"$set": document},
+                {"_id": ObjectId(identifier)},
+                {"$set": document},
                 return_document=ReturnDocument.AFTER,
             )
             if result is None:

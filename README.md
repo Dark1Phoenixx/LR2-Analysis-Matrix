@@ -27,3 +27,30 @@ GitHub Actions запускает Flake8, тесты и отчёт coverage пр
 описаны в [плане тестирования](docs/testing.md), показатели приведены
 в [метриках](docs/testing_metrics.md). Workflow Matrix testing выполняет
 Flake8, регрессионный набор и полный набор unittest с порогом покрытия 75%.
+
+## ЛР №5 — MongoDB и веб-интерфейс
+
+Вариант 20, сквозной проект «Анализ матрицы», уровень 3. Требуются
+Python 3.11 или 3.12 и запущенная локальная MongoDB 7.0.
+
+```bash
+python -m pip install -r requirements-database.txt
+python -m src.database_migrations --seed
+python -m src.database_web
+```
+
+Интерфейс: <http://127.0.0.1:5000/>. Swagger UI: <http://127.0.0.1:5000/swagger/>.
+Подключение по умолчанию: mongodb://127.0.0.1:27017, база matrix_lab.
+Переменные MONGO_URI и MONGO_DB переопределяют эти настройки.
+Для локального запуска MongoDB в Docker можно использовать
+`docker run --name matrix-mongo -d -p 127.0.0.1:27017:27017 -v matrix-mongo-data:/data/db mongo:7.0.24`.
+
+```bash
+export MONGO_TEST_URI=mongodb://127.0.0.1:27017
+python -m unittest discover -s tests -v
+```
+
+- [Схема, API и миграции](docs/database.md)
+- [Протокол испытаний](docs/database_test.md)
+- [Сравнение СУБД](docs/database_comparison.md)
+- [Ревью кода](docs/database_review.md)

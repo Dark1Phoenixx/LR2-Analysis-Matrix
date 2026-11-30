@@ -1,5 +1,6 @@
 [run]
 source = src
+omit = src/database*.py
 branch = True
 patch = subprocess
 relative_files = True

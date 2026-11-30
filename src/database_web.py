@@ -44,9 +44,13 @@ def create_app(database=None):
     app = Flask(__name__)
     app.config.update(MAX_CONTENT_LENGTH=16384, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
     app.json.ensure_ascii = False
-    app.register_blueprint(get_swaggerui_blueprint(
-        "/swagger", "/openapi.json", config={"app_name": "Анализ матрицы"},
-    ))
+    app.register_blueprint(
+        get_swaggerui_blueprint(
+            "/swagger",
+            "/openapi.json",
+            config={"app_name": "Анализ матрицы"},
+        )
+    )
 
     def labels():
         return {doc["_id"]: doc["name"] for doc in database.labels.find().sort("_id")}
@@ -140,8 +144,10 @@ def create_app(database=None):
         return jsonify(
             record=record,
             clipped=rows < record["rows"] or columns < record["columns"],
-            cells=[[{"value": round(value, 4), "positive": value > 0} for value in row]
-                   for row in values],
+            cells=[
+                [{"value": round(value, 4), "positive": value > 0} for value in row]
+                for row in values
+            ],
         )
 
     @app.get("/api/statistics")
