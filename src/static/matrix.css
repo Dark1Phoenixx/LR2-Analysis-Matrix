@@ -47,3 +47,6 @@ meter { width: 100%; accent-color: #195a6c; }
   header { display: block; }
   h1 { font-size: 1.75rem; }
 }
+
+#estimate { display: flex; flex-wrap: wrap; gap: 9px; align-items: end; margin: 16px 0 9px; }
+#estimate input { max-width: 130px; }

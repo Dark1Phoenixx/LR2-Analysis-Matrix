@@ -50,6 +50,12 @@
     <h2>Статистика выбранных расчётов</h2>
     <dl id="totals"></dl>
     <div id="groups"></div>
+    <form id="estimate">
+      <label>Строки для оценки<input name="target_rows" type="number" min="1" max="200" value="4" required></label>
+      <label>Столбцы для оценки<input name="target_columns" type="number" min="1" max="200" value="6" required></label>
+      <button class="secondary">Оценить по истории</button>
+    </form>
+    <p id="estimate-result" role="status"></p>
   </section>
 </main>
 </body>

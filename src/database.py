@@ -29,7 +29,8 @@ def open_database():
 
 
 def utc_now():
-    return datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    return now.replace(microsecond=now.microsecond // 1000 * 1000)
 
 
 class MatrixStore:
@@ -97,6 +98,12 @@ class MatrixStore:
         return self.pack(document, dimension)
 
     def save(self, data, positive_count, identifier=None):
+        if identifier is not None:
+            if not ObjectId.is_valid(identifier):
+                return None
+            key = {"_id": ObjectId(identifier)}
+            if self.database.runs.find_one(key, {"_id": 1}) is None:
+                return None
         document = {
             "title": data["title"],
             "dimension_id": self.dimension(data["rows"], data["columns"]),
@@ -105,19 +112,14 @@ class MatrixStore:
         }
         if identifier is None:
             document["created_at"] = utc_now()
-            identifier = self.database.runs.insert_one(document).inserted_id
-        else:
-            if not ObjectId.is_valid(identifier):
-                return None
-            result = self.database.runs.find_one_and_update(
-                {"_id": ObjectId(identifier)},
-                {"$set": document},
-                return_document=ReturnDocument.AFTER,
-            )
-            if result is None:
-                return None
-            return self.pack(result, data)
-        return self.get(str(identifier))
+            document["_id"] = self.database.runs.insert_one(document).inserted_id
+            return self.pack(document, data)
+        result = self.database.runs.find_one_and_update(
+            key,
+            {"$set": document},
+            return_document=ReturnDocument.AFTER,
+        )
+        return None if result is None else self.pack(result, data)
 
     def delete(self, identifier):
         return ObjectId.is_valid(identifier) and (

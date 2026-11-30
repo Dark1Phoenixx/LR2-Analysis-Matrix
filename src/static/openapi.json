@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Анализ матрицы",
-    "version": "1.3.0"
+    "version": "1.3.1"
   },
   "paths": {
     "/api/runs": {
@@ -414,6 +414,118 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Хранилище недоступно"
+          }
+        }
+      }
+    },
+    "/api/estimate": {
+      "get": {
+        "summary": "Оценить положительный счётчик по истории",
+        "parameters": [
+          {
+            "name": "rows",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "columns",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "study",
+                "control",
+                "experiment"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "old",
+                "count"
+              ],
+              "default": "new"
+            }
+          },
+          {
+            "name": "target_rows",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "target_columns",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Оценка или null при недостатке данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "rows": {
+                      "type": "integer"
+                    },
+                    "columns": {
+                      "type": "integer"
+                    },
+                    "distinct_sizes": {
+                      "type": "integer"
+                    },
+                    "positive_estimate": {
+                      "type": "number"
+                    },
+                    "validation_size": {
+                      "type": "integer"
+                    },
+                    "validation_absolute_error": {
+                      "type": "number"
+                    },
+                    "extrapolation": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные параметры"
           },
           "503": {
             "description": "Хранилище недоступно"

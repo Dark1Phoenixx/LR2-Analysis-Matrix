@@ -6,7 +6,7 @@ from uuid import uuid4
 
 if os.getenv("MONGO_TEST_URI"):
     from pymongo import MongoClient
-    from pymongo.errors import DuplicateKeyError
+    from pymongo.errors import DuplicateKeyError, OperationFailure
 
     from src.database import MatrixStore, utc_now
     from src.database_migrations import migrate, seed
@@ -142,14 +142,58 @@ class DatabaseTests(unittest.TestCase):
                 "created_at": utc_now(),
             }
         ).inserted_id
-        self.assertEqual(migrate(self.db), 2)
-        self.assertEqual(migrate(self.db), 2)
+        self.assertEqual(migrate(self.db), 3)
+        self.assertEqual(migrate(self.db), 3)
         result = self.db.runs.find_one({"_id": key})
         self.assertEqual(result["result"], {"positive_count": 5})
         self.assertEqual(result["label_ids"], [])
         self.assertNotIn("positive_count", result)
         self.assertIn("label_ids_1", self.db.runs.index_information())
         self.assertEqual(self.api().get(f"/api/runs/{key}").status_code, 200)
+
+    def test_v3_schema_blocks_malformed_documents(self):
+        self.assertEqual(migrate(self.db, 2), 2)
+        bad = self.db.dimensions.insert_one({"rows": "2", "columns": 3}).inserted_id
+        with self.assertRaisesRegex(RuntimeError, "dimensions"):
+            migrate(self.db)
+        self.assertEqual(self.db.schema_migrations.find_one({"_id": "matrix"})["version"], 2)
+        self.db.dimensions.delete_one({"_id": bad})
+        self.assertEqual(migrate(self.db), 3)
+        with self.assertRaises(OperationFailure) as error:
+            self.db.dimensions.insert_one({"rows": "2", "columns": 3})
+        self.assertEqual(error.exception.code, 121)
+        with self.assertRaises(OperationFailure) as error:
+            self.db.runs.insert_one({"title": "Без результата"})
+        self.assertEqual(error.exception.code, 121)
+
+    def test_estimate_and_validation_size(self):
+        client = self.api()
+        seed(self.db)
+        response = client.get("/api/estimate?label=control&target_rows=4&target_columns=1")
+        self.assertEqual(response.status_code, 200)
+        result = response.json
+        self.assertEqual(result["distinct_sizes"], 3)
+        self.assertEqual(result["positive_estimate"], 2.67)
+        self.assertEqual(result["validation_size"], 6)
+        self.assertEqual(result["validation_absolute_error"], 1.25)
+        self.assertFalse(result["extrapolation"])
+        self.assertIsNone(client.get("/api/estimate?rows=2&target_rows=4&target_columns=1").json)
+        self.assertTrue(
+            client.get("/api/estimate?label=control&target_rows=9&target_columns=1").json[
+                "extrapolation"
+            ]
+        )
+        self.assertEqual(
+            client.get("/api/estimate?target_rows=0&target_columns=1").status_code, 400
+        )
+
+    def test_missing_update_does_not_add_dimensions(self):
+        client = self.api()
+        for identifier in ("invalid", "abcabcabcabcabcabcabcabc"):
+            self.assertEqual(
+                client.put(f"/api/runs/{identifier}", json=self.payload).status_code, 404
+            )
+        self.assertEqual(self.db.dimensions.count_documents({}), 0)
 
     def test_openapi_and_swagger(self):
         client = self.api()

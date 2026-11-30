@@ -9,7 +9,7 @@ from pymongo.errors import PyMongoError
 from werkzeug.exceptions import HTTPException
 
 from src.database import SORTS, MatrixStore, open_database
-from src.database_analysis import analyze
+from src.database_analysis import analyze, estimate_positive
 from src.database_migrations import VERSION
 from src.input_module import validate_request
 from src.processing_module import process
@@ -153,6 +153,19 @@ def create_app(database=None):
     @app.get("/api/statistics")
     def statistics():
         return jsonify(analyze(store.list(filters())))
+
+    @app.get("/api/estimate")
+    def estimate():
+        target = {}
+        for field in FILTER_FIELDS:
+            try:
+                value = int(request.args.get(f"target_{field}", ""))
+            except ValueError:
+                value = 0
+            if not 1 <= value <= MAX_DIMENSION:
+                raise ValueError(f"Размеры для оценки должны быть от 1 до {MAX_DIMENSION}")
+            target[field] = value
+        return jsonify(estimate_positive(store.list(filters()), **target))
 
     return app
 

@@ -2,6 +2,8 @@
 
 const form = document.querySelector("#calculation");
 const filters = document.querySelector("#filters");
+const estimateForm = document.querySelector("#estimate");
+const estimateResult = document.querySelector("#estimate-result");
 const message = document.querySelector("#message");
 const number = new Intl.NumberFormat("ru-RU");
 let editId = null;
@@ -9,6 +11,8 @@ let labelNames = {};
 let refreshVersion = 0;
 let previewVersion = 0;
 let previewId = null;
+let estimateVersion = 0;
+let activeFilters = new URLSearchParams();
 
 function node(tag, text) {
   const item = document.createElement(tag);
@@ -103,10 +107,13 @@ function renderStats(stats) {
 async function refresh() {
   const version = ++refreshVersion;
   const params = new URLSearchParams(new FormData(filters));
+  estimateVersion += 1;
+  estimateResult.textContent = "";
   const [records, stats] = await Promise.all([
     api(`/api/runs?${params}`), api(`/api/statistics?${params}`)
   ]);
   if (version === refreshVersion) {
+    activeFilters = params;
     renderHistory(records);
     renderStats(stats);
   }
@@ -195,6 +202,27 @@ document.querySelector("#clear").addEventListener("click", () => {
   filters.reset();
   localStorage.removeItem(preferencesKey);
   refresh().catch(report);
+});
+
+estimateForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const version = ++estimateVersion;
+  const params = new URLSearchParams(activeFilters);
+  for (const [key, value] of new FormData(estimateForm)) params.set(key, value);
+  try {
+    const result = await api(`/api/estimate?${params}`);
+    if (version !== estimateVersion) return;
+    if (result === null) {
+      estimateResult.textContent = "Для оценки нужны расчёты минимум с тремя разными числами элементов.";
+      return;
+    }
+    const scope = result.extrapolation ? " Размер вне диапазона истории." : "";
+    estimateResult.textContent = `Оценка: ${number.format(result.positive_estimate)} положительных. ` +
+      `Ошибка на контрольном размере (${result.validation_size} элементов): ` +
+      `${number.format(result.validation_absolute_error)}.${scope} Точное число даёт расчёт по формуле.`;
+  } catch (error) {
+    if (version === estimateVersion) report(error);
+  }
 });
 
 async function initialize() {
