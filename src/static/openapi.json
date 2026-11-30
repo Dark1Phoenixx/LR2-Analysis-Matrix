@@ -1,0 +1,525 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Анализ матрицы",
+    "version": "1.3.0"
+  },
+  "paths": {
+    "/api/runs": {
+      "get": {
+        "summary": "История расчётов (до 200 записей)",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Run"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные данные"
+          },
+          "503": {
+            "description": "Хранилище недоступно"
+          }
+        },
+        "parameters": [
+          {
+            "name": "rows",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "columns",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "study",
+                "control",
+                "experiment"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "old",
+                "count"
+              ],
+              "default": "new"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Вычислить и сохранить расчёт",
+        "responses": {
+          "201": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Адрес нового расчёта"
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные данные"
+          },
+          "503": {
+            "description": "Хранилище недоступно"
+          },
+          "415": {
+            "description": "Требуется application/json"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identifier}": {
+      "get": {
+        "summary": "Получить расчёт",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Расчёт не найден"
+          },
+          "503": {
+            "description": "Хранилище недоступно"
+          }
+        },
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Обновить и пересчитать",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Расчёт не найден"
+          },
+          "400": {
+            "description": "Некорректные данные"
+          },
+          "503": {
+            "description": "Хранилище недоступно"
+          },
+          "415": {
+            "description": "Требуется application/json"
+          }
+        },
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Удалить расчёт",
+        "responses": {
+          "204": {
+            "description": "Успешно"
+          },
+          "404": {
+            "description": "Расчёт не найден"
+          },
+          "503": {
+            "description": "Хранилище недоступно"
+          }
+        },
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{identifier}/preview": {
+      "get": {
+        "summary": "Фрагмент матрицы до 12 × 12",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "record": {
+                      "$ref": "#/components/schemas/Run"
+                    },
+                    "clipped": {
+                      "type": "boolean"
+                    },
+                    "cells": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "positive": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Расчёт не найден"
+          },
+          "503": {
+            "description": "Хранилище недоступно"
+          }
+        },
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/statistics": {
+      "get": {
+        "summary": "Статистика по выбранным расчётам",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runs": {
+                      "type": "integer"
+                    },
+                    "elements": {
+                      "type": "integer"
+                    },
+                    "positive": {
+                      "type": "integer"
+                    },
+                    "share": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "mean_positive": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "runs": {
+                            "type": "integer"
+                          },
+                          "elements": {
+                            "type": "integer"
+                          },
+                          "positive": {
+                            "type": "integer"
+                          },
+                          "share": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "rows": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200
+                          },
+                          "columns": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные данные"
+          },
+          "503": {
+            "description": "Хранилище недоступно"
+          }
+        },
+        "parameters": [
+          {
+            "name": "rows",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "columns",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "study",
+                "control",
+                "experiment"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "old",
+                "count"
+              ],
+              "default": "new"
+            }
+          }
+        ]
+      }
+    },
+    "/api/labels": {
+      "get": {
+        "summary": "Справочник меток",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Хранилище недоступно"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Run": {
+        "type": "object",
+        "required": [
+          "title",
+          "rows",
+          "columns",
+          "labels",
+          "id",
+          "positive_count",
+          "created_at"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "study",
+                "control",
+                "experiment"
+              ]
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "positive_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RunInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "rows",
+          "columns"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "study",
+                "control",
+                "experiment"
+              ]
+            }
+          }
+        },
+        "example": {
+          "title": "Матрица 2 × 3",
+          "rows": 2,
+          "columns": 3,
+          "labels": [
+            "study",
+            "control"
+          ]
+        }
+      }
+    }
+  }
+}
